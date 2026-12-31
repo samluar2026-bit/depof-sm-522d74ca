@@ -1,0 +1,180 @@
+<script data-depof="cargando">(function(){try{
+if(window.__depofLoader)return;window.__depofLoader=1;
+var d=document,ov=null,t0=Date.now(),timer=0,obs=null,done=false;
+function target(){return d.getElementById("root")||d.getElementById("app")}
+function hasContent(el){if(!el)return true;for(var n=el.firstChild;n;n=n.nextSibling){if(n.nodeType===1)return true;if(n.nodeType===3&&n.textContent.trim())return true}return false}
+function hide(){if(done)return;done=true;clearInterval(timer);if(obs)obs.disconnect();if(!ov)return;ov.style.opacity="0";setTimeout(function(){ov&&ov.remove()},250)}
+function show(){if(ov||done||!d.body)return;ov=d.createElement("div");ov.setAttribute("data-depof","cargando");ov.setAttribute("role","status");ov.setAttribute("aria-live","polite");
+ov.style.cssText="position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0f0c;color:#e5e7eb;font:500 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;transition:opacity .25s";
+ov.innerHTML='<style>@keyframes depofGira{to{transform:rotate(360deg)}}@keyframes depofBarra{0%{left:-40%}100%{left:100%}}</style>'+
+'<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="animation:depofGira 1.4s linear infinite"><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg>'+
+'<div style="text-align:center"><div>Cargando imports…</div><div data-t style="margin-top:2px;font-size:12px;color:#9ca3af">⏱ 0 s</div></div>'+
+'<div style="position:relative;width:140px;height:3px;border-radius:3px;background:#1f2937;overflow:hidden"><span style="position:absolute;top:0;height:100%;width:40%;border-radius:3px;background:#22c55e;animation:depofBarra 1.2s ease-in-out infinite"></span></div>';
+d.body.appendChild(ov);var tl=ov.querySelector("[data-t]");
+timer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);if(tl)tl.textContent="⏱ "+(s<60?s+" s":Math.floor(s/60)+" min "+(s%60)+" s")},1000)}
+function start(){var el=target();if(!el||hasContent(el))return hide();show();
+obs=new MutationObserver(function(){if(hasContent(el))hide()});obs.observe(el,{childList:true,subtree:true,characterData:true});
+var bodyObs=new MutationObserver(function(m){for(var i=0;i<m.length;i++)for(var j=0;j<m[i].addedNodes.length;j++){var n=m[i].addedNodes[j];if(n.nodeName==="PRE"){bodyObs.disconnect();return hide()}}});bodyObs.observe(d.body,{childList:true});
+setTimeout(hide,120000)}
+window.addEventListener("error",function(e){if(e&&e.message)hide()});window.addEventListener("unhandledrejection",hide);
+if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",start);else start();
+}catch(e){}})();</script><script>
+(() => {
+  const prefix = "depof-site:522d74ca-cbaa-4a49-9124-241fdd7ea369:";
+  const createMemoryStorage = () => {
+    const values = new Map();
+    return {
+      get length() { return values.size; },
+      key(index) { return Array.from(values.keys())[index] ?? null; },
+      getItem(key) {
+        const normalizedKey = String(key);
+        return values.has(normalizedKey) ? values.get(normalizedKey) : null;
+      },
+      setItem(key, value) { values.set(String(key), String(value)); },
+      removeItem(key) { values.delete(String(key)); },
+      clear() { values.clear(); },
+    };
+  };
+  const createPrefixedStorage = (real) => {
+    const keys = () => {
+      const out = [];
+      for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(prefix)) out.push(k.slice(prefix.length)); }
+      return out;
+    };
+    return {
+      get length() { return keys().length; },
+      key(index) { return keys()[index] ?? null; },
+      getItem(key) { return real.getItem(prefix + String(key)); },
+      setItem(key, value) { real.setItem(prefix + String(key), String(value)); },
+      removeItem(key) { real.removeItem(prefix + String(key)); },
+      clear() { keys().forEach((k) => real.removeItem(prefix + k)); },
+    };
+  };
+  let local = null, session = null;
+  if (prefix) {
+    try { local = createPrefixedStorage(window.localStorage); session = createPrefixedStorage(window.sessionStorage); local.length; }
+    catch { local = null; session = null; }
+  }
+  try {
+    Object.defineProperty(window, "localStorage", { configurable: true, value: local || createMemoryStorage() });
+    Object.defineProperty(window, "sessionStorage", { configurable: true, value: session || createMemoryStorage() });
+  } catch (error) {
+    console.error("Depof preview storage could not be initialized", error);
+  }
+})();
+// CORS automático de Depof: si una web pide datos (GET/HEAD) a otra web y el navegador lo bloquea por CORS,
+// se reintenta una sola vez por el proxy gratis https://depof.lovable.app/cors. POST/PUT/DELETE no se repiten
+// para no enviar dos veces el mismo pedido.
+(() => {
+  if (window.__depofCors || typeof window.fetch !== "function") return;
+  window.__depofCors = true;
+  const PROXY = "https://depof.lovable.app/cors?url=";
+  const original = window.fetch.bind(window);
+  const blockedHost = (h) => h === "localhost" || h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.") || h.endsWith(".local");
+  window.fetch = async (input, init) => {
+    try {
+      return await original(input, init);
+    } catch (error) {
+      if (error && error.name === "AbortError") throw error;
+      let target;
+      try {
+        const req = typeof Request !== "undefined" && input instanceof Request ? input : null;
+        const url = new URL(req ? req.url : String(input), location.href);
+        const method = String((init && init.method) || (req && req.method) || "GET").toUpperCase();
+        const sameOrigin = location.origin !== "null" && url.origin === location.origin;
+        if (!/^https?:$/.test(url.protocol) || sameOrigin || url.href.startsWith("https://depof.lovable.app/cors") || blockedHost(url.hostname) || (method !== "GET" && method !== "HEAD")) throw error;
+        target = { url: PROXY + encodeURIComponent(url.href), options: { method, headers: new Headers((init && init.headers) || (req && req.headers) || undefined), signal: init && init.signal } };
+      } catch {
+        throw error;
+      }
+      return original(target.url, target.options);
+    }
+  };
+})();
+</script><script>
+(() => {
+  const C = {"rest":"https://gcvxwimitqytrracyjlt.supabase.co/rest/v1","key":"sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh","space":"522d74ca-cbaa-4a49-9124-241fdd7ea369"};
+  const ids = {};
+  const call = async (path, init = {}) => {
+    const r = await fetch(C.rest + "/" + path, { ...init, headers: { apikey: C.key, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers || {}) } });
+    const t = await r.text(); const b = t ? JSON.parse(t) : null;
+    if (!r.ok) throw new Error((b && b.message) || ("Error " + r.status));
+    return b;
+  };
+  const tableId = async (name) => {
+    if (ids[name]) return ids[name];
+    const t = await call("depof_db_tables?select=*&space_id=eq." + encodeURIComponent(C.space) + "&name=eq." + encodeURIComponent(name));
+    if (!t || !t[0]) throw new Error('No existe la tabla "' + name + '". Créala en Base de datos.');
+    access[name] = t[0].access || "publica";
+    return (ids[name] = t[0].id);
+  };
+  const access = {};
+  const need = async (name, write) => {
+    const id = await tableId(name);
+    if (access[name] === "privada") throw new Error('La tabla "' + name + '" es privada (RLS): la web no puede leerla.');
+    if (write && access[name] === "lectura") throw new Error('La tabla "' + name + '" es de solo lectura (RLS): la web no puede cambiarla.');
+    return id;
+  };
+  const flat = (r) => ({ ...(r.data || {}), id: r.id, created_at: r.created_at });
+  window.depof = window.depof || {};
+  window.depof.db = {
+    async list(name) { const id = await need(name, false); return (await call("depof_db_rows?select=*&table_id=eq." + id + "&order=created_at&limit=1000")).map(flat); },
+    async add(name, data) { const id = await need(name, true); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows", { method: "POST", body: JSON.stringify({ table_id: id, space_id: C.space, data: clean }) }))[0]); },
+    async update(name, rowId, data) { await need(name, true); const cur = await call("depof_db_rows?select=data&id=eq." + encodeURIComponent(rowId)); if (!cur[0]) throw new Error("Fila no encontrada"); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows?id=eq." + encodeURIComponent(rowId), { method: "PATCH", body: JSON.stringify({ data: { ...cur[0].data, ...clean } }) }))[0]); },
+    async remove(name, rowId) { await need(name, true); await call("depof_db_rows?id=eq." + encodeURIComponent(rowId), { method: "DELETE", headers: { Prefer: "return=minimal" } }); return true; },
+  };
+})();
+</script><script>
+(() => {
+  const C = {"spaceId":"522d74ca-cbaa-4a49-9124-241fdd7ea369","origin":"https://depof.lovable.app"};
+  const here = (() => { try { return location.origin; } catch { return "null"; } })();
+  const API = (/^https?:/.test(here) && (/(^|\.)depof\.lovable\.app$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? here : C.origin) + "/api/public/stripe";
+  const depof = window.depof = window.depof || {};
+  const pageUrl = () => { try { const u = new URL(location.href); if (!/^https?:/.test(u.protocol)) return ""; u.searchParams.delete("depof_pago"); u.searchParams.delete("depof_pago_cancelado"); return u.toString(); } catch { return ""; } };
+  let productsP = null;
+  const call = async (init, qs = "") => {
+    const r = await fetch(API + "?space=" + encodeURIComponent(C.spaceId) + qs, init);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || ("Pagos: HTTP " + r.status));
+    return d;
+  };
+  const go = (url) => {
+    let inFrame = false; try { inFrame = window.top !== window.self; } catch { inFrame = true; }
+    if (!inFrame) { location.href = url; return; }
+    // Vista previa del editor (iframe): el pago se abre en otra pestaña.
+    const w = window.open(url, "_blank", "noopener");
+    if (!w) alert("Abre la Vista real o tu web publicada para pagar. Enlace de pago: " + url);
+  };
+  depof.pay = {
+    products: () => (productsP = productsP || call({ method: "GET" }).catch((e) => { productsP = null; throw e; })),
+    checkout: async (items, opts = {}) => {
+      const list = (Array.isArray(items) ? items : [items]).map((it) => typeof it === "string" ? { id: it, quantity: 1 } : { id: String(it && it.id), quantity: Math.max(1, Math.min(99, Math.floor(Number(it && it.quantity) || 1))) });
+      const back = pageUrl();
+      const d = await call({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spaceId: C.spaceId, items: list, successUrl: opts.successUrl || back, cancelUrl: opts.cancelUrl || back, email: opts.email }) });
+      if (opts.redirect === false) return d;
+      go(d.url);
+      return d;
+    },
+    status: async (sessionId) => {
+      let id = sessionId; try { id = id || new URL(location.href).searchParams.get("depof_pago"); } catch {}
+      if (!id) return null;
+      return call({ method: "GET" }, "&session_id=" + encodeURIComponent(id));
+    },
+  };
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+  document.addEventListener("click", (e) => {
+    const el = e.target && e.target.closest && e.target.closest("[data-depof-buy]");
+    if (!el) return;
+    e.preventDefault();
+    const q = Number(el.getAttribute("data-depof-cantidad")) || 1;
+    const old = el.textContent; el.setAttribute("aria-busy", "true"); if (el.tagName === "BUTTON") el.disabled = true;
+    depof.pay.checkout({ id: el.getAttribute("data-depof-buy"), quantity: q }).catch((err) => alert(err.message)).finally(() => { el.removeAttribute("aria-busy"); if (el.tagName === "BUTTON") el.disabled = false; if (old !== el.textContent) el.textContent = old; });
+  });
+  ready(() => {
+    let hasPago = false; try { hasPago = new URL(location.href).searchParams.has("depof_pago"); } catch {}
+    if (!hasPago) return;
+    depof.pay.status().then((r) => window.dispatchEvent(new CustomEvent("depof:pago", { detail: r }))).catch((err) => window.dispatchEvent(new CustomEvent("depof:pago", { detail: { paid: false, error: err.message } })));
+  });
+})();
+</script><script src="https://cdn.tailwindcss.com"></script><style></style><h1>Hola desde ,sm</h1>
+<p>Edita este archivo.</p><script></script>
